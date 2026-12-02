@@ -48,8 +48,33 @@
 | Duplicate email | 400 | `Email is already registered.` |
 | Wrong username or password | 401 | `Invalid username or password.` |
 
+## Lists (Feature 2)
+
+All list routes require auth and only touch rows where `userId = req.user.id`.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/todo/lists` | Yes | Caller's lists, ordered by `name` A–Z |
+| `POST` | `/todo/lists` | Yes | Create a list (`{ "name" }`); `userId` always from session |
+| `PUT` | `/todo/lists/:listId` | Yes | Rename a list (`{ "name" }`) |
+| `DELETE` | `/todo/lists/:listId` | Yes | Delete a list → `200 { "message": "List deleted." }` |
+
+**List object (`200` / `201`):**
+
+```json
+{ "id": 1, "name": "Groceries", "userId": 42, "createdAt": "…", "updatedAt": "…" }
+```
+
+| Error | Status | Message |
+|-------|--------|---------|
+| Empty / whitespace name | 400 | `List name is required.` |
+| Name > 100 characters | 400 | `List name must be 100 characters or fewer.` |
+| Non-numeric `listId` | 400 | `List id must be a positive integer.` |
+| List missing or owned by someone else | 404 | `List with id=<id> not found.` |
+
 ## Provenance
 
 | Area | Introduced |
 |------|------------|
 | Auth endpoints | Feature 1 |
+| List endpoints | Feature 2 |

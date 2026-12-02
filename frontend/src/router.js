@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from "vue-router";
 import Utils from "./config/utils.js";
-import Home from "./views/Home.vue";
+import Dashboard from "./views/Dashboard.vue";
 import Login from "./views/Login.vue";
 import Register from "./views/Register.vue";
 
 export const routes = [
-  { path: "/", name: "home", component: Home },
+  { path: "/", name: "home", component: Dashboard },
   { path: "/login", name: "login", component: Login },
   { path: "/register", name: "register", component: Register },
   { path: "/:pathMatch(.*)*", redirect: { name: "home" } },

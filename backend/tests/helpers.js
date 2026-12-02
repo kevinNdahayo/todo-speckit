@@ -37,3 +37,12 @@ export const registerUser = async (overrides = {}) => {
 };
 
 export const bearer = (user) => ({ Authorization: `Bearer ${user.token}` });
+
+/** Create a list through the API as `user`. */
+export const createList = async (user, name) => {
+  const res = await request(app).post("/todo/lists").set(bearer(user)).send({ name });
+  if (res.status !== 201) {
+    throw new Error(`createList failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body;
+};

@@ -28,14 +28,25 @@
 | `userId` | INTEGER FK | Required → `users.id` (cascade delete) |
 | `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
 
+### `lists` (Feature 2)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `name` | STRING(100) | Required; trimmed |
+| `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` (cascade delete) |
+| `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
+
 ## Associations
 
 | Association | Notes |
 |-------------|-------|
 | `User hasMany Session` / `Session belongsTo User` | FK `userId` |
+| `User hasMany List` / `List belongsTo User` | FK `userId` |
 
 ## Provenance
 
 | Table | Introduced |
 |-------|------------|
 | `users`, `sessions` | Feature 1 |
+| `lists` | Feature 2 |
