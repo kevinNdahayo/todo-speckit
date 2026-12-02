@@ -1,6 +1,7 @@
 import db from "../models/index.js";
 import logger from "../config/logger.js";
 import { getAccessibleListOrNull, getAccessibleTodoOrNull, parseId } from "../authorization/authorization.js";
+import { parseDueDate } from "../utils/dueDate.js";
 
 const Todo = db.todo;
 const MAX_TITLE = 255;
@@ -53,8 +54,18 @@ exports.create = async (req, res) => {
     const { title, error } = validateTitle(req.body.title);
     if (error) return res.status(400).send({ message: error });
 
+    // Feature 5 — optional calendar due date
+    const due = parseDueDate(req.body);
+    if (due.error) return res.status(400).send({ message: due.error });
+
     // FR-005 / FR-007 — ownership from server context; new todos start incomplete
-    const todo = await Todo.create({ title, completed: false, listId: list.id, userId: req.user.id });
+    const todo = await Todo.create({
+      title,
+      completed: false,
+      dueDate: due.provided ? due.value : null,
+      listId: list.id,
+      userId: req.user.id,
+    });
     return res.status(201).send(todo);
   } catch (err) {
     logger.error(`todo create failed: ${err.message}`);
@@ -79,6 +90,13 @@ exports.update = async (req, res) => {
       return res.status(400).send({ message: "Completed must be true or false." });
     }
     changes.completed = req.body.completed;
+  }
+
+  // Feature 5 — null clears the due date; omitting it leaves the stored value unchanged
+  const due = parseDueDate(req.body);
+  if (due.error) return res.status(400).send({ message: due.error });
+  if (due.provided) {
+    changes.dueDate = due.value;
   }
 
   try {

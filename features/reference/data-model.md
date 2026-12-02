@@ -45,6 +45,7 @@
 | `listId` | INTEGER FK | Required → `lists.id`; **cascade delete** with the list |
 | `title` | STRING(255) | Required; trimmed |
 | `completed` | BOOLEAN | Default `false` |
+| `dueDate` | DATEONLY | Nullable; optional on create/update (Feature 5) |
 | `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` |
 | `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
 
@@ -63,4 +64,4 @@
 |-------|------------|
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
-| `todos` | Feature 3 |
+| `todos` | Feature 3 (`dueDate` column: Feature 5) |

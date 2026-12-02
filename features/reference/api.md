@@ -79,21 +79,24 @@ All todo routes require auth. The parent list must belong to the caller, and tod
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | `GET` | `/todo/lists/:listId/todos` | Yes | Todos in an owned list — incomplete first, then `createdAt` ascending |
-| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo (`{ "title" }`); `userId`/`listId` from server context, `completed: false` |
-| `PUT` | `/todo/todos/:id` | Yes | Update `title` and/or `completed` (boolean) |
+| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo (`{ "title", "dueDate"? }`); `userId`/`listId` from server context, `completed: false` |
+| `PUT` | `/todo/todos/:id` | Yes | Update `title`, `completed` (boolean) and/or `dueDate` (`YYYY-MM-DD` or `null` to clear; omit to keep) |
 | `DELETE` | `/todo/todos/:id` | Yes | Delete a todo → `200 { "message": "Todo deleted." }` |
 
 **Todo object (`200` / `201`):**
 
 ```json
-{ "id": 10, "listId": 1, "title": "Buy milk", "completed": false, "userId": 42, "createdAt": "…", "updatedAt": "…" }
+{ "id": 10, "listId": 1, "title": "Buy milk", "completed": false, "dueDate": "2026-07-15", "userId": 42, "createdAt": "…", "updatedAt": "…" }
 ```
+
+`dueDate` is a calendar date string or `null` (Feature 5).
 
 | Error | Status | Message |
 |-------|--------|---------|
 | Empty / whitespace title | 400 | `Todo title is required.` |
 | Title > 255 characters | 400 | `Todo title must be 255 characters or fewer.` |
 | `completed` not a boolean | 400 | `Completed must be true or false.` |
+| Invalid `dueDate` | 400 | `Due date must be a valid date in YYYY-MM-DD format.` |
 | Non-numeric id | 400 | `List id must be a positive integer.` / `Todo id must be a positive integer.` |
 | Parent list missing / not owned | 404 | `List with id=<id> not found.` |
 | Todo missing / not owned | 404 | `Todo with id=<id> not found.` |
@@ -131,3 +134,4 @@ Self-access only: `:id` must equal the caller's `req.user.id`, otherwise `404`.
 | List endpoints | Feature 2 |
 | Todo endpoints | Feature 3 |
 | User profile endpoints | Feature 4 |
+| Todo `dueDate` field | Feature 5 |

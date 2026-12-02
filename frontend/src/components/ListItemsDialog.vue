@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from "vue";
 import todoServices from "../services/todoServices.js";
+import { optionalDueDateRules, formatDueDate, isTodoOverdue, toDateInputValue } from "../config/validation.js";
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -72,11 +73,13 @@ async function toggleCompleted(todo, completed) {
 const addDialog = ref(false);
 const addForm = ref(null);
 const addTitle = ref("");
+const addDueDate = ref("");
 const addError = ref("");
 const adding = ref(false);
 
 function openAdd() {
   addTitle.value = "";
+  addDueDate.value = "";
   addError.value = "";
   addDialog.value = true;
 }
@@ -88,7 +91,10 @@ async function submitAdd() {
 
   adding.value = true;
   try {
-    const res = await todoServices.createTodo(props.list.id, { title: addTitle.value.trim() });
+    const res = await todoServices.createTodo(props.list.id, {
+      title: addTitle.value.trim(),
+      dueDate: addDueDate.value || null,
+    });
     todos.value = sortTodos([...todos.value, res.data]);
     addDialog.value = false;
   } catch (err) {
@@ -103,12 +109,14 @@ const editDialog = ref(false);
 const editForm = ref(null);
 const editTarget = ref(null);
 const editTitle = ref("");
+const editDueDate = ref("");
 const editError = ref("");
 const saving = ref(false);
 
 function openEdit(todo) {
   editTarget.value = todo;
   editTitle.value = todo.title;
+  editDueDate.value = toDateInputValue(todo.dueDate);
   editError.value = "";
   editDialog.value = true;
 }
@@ -120,7 +128,10 @@ async function submitEdit() {
 
   saving.value = true;
   try {
-    const res = await todoServices.updateTodo(editTarget.value.id, { title: editTitle.value.trim() });
+    const res = await todoServices.updateTodo(editTarget.value.id, {
+      title: editTitle.value.trim(),
+      dueDate: editDueDate.value || null, // empty clears the due date
+    });
     replaceTodo(res.data);
     editDialog.value = false;
   } catch (err) {
@@ -195,6 +206,14 @@ async function confirmDelete() {
             >
               {{ todo.title }}
             </v-list-item-title>
+            <v-list-item-subtitle v-if="todo.dueDate">
+              <span
+                :class="isTodoOverdue(todo) ? 'text-error font-weight-medium todo-overdue' : 'text-medium-emphasis'"
+                data-test="todo-due"
+              >
+                <v-icon icon="mdi-calendar" size="x-small" class="mr-1" />Due {{ formatDueDate(todo.dueDate) }}
+              </span>
+            </v-list-item-subtitle>
             <template #append>
               <v-btn
                 icon="mdi-pencil"
@@ -235,6 +254,13 @@ async function confirmDelete() {
         </v-alert>
         <v-form ref="addForm" @submit.prevent="submitAdd">
           <v-text-field v-model="addTitle" label="Todo title" :rules="titleRules" autofocus data-test="add-item-title" />
+          <v-text-field
+            v-model="addDueDate"
+            label="Due date (optional)"
+            type="date"
+            :rules="optionalDueDateRules"
+            data-test="add-item-due"
+          />
         </v-form>
       </v-card-text>
       <v-card-actions>
@@ -269,6 +295,14 @@ async function confirmDelete() {
             :rules="titleRules"
             autofocus
             data-test="edit-item-title"
+          />
+          <v-text-field
+            v-model="editDueDate"
+            label="Due date (optional)"
+            type="date"
+            clearable
+            :rules="optionalDueDateRules"
+            data-test="edit-item-due"
           />
         </v-form>
       </v-card-text>
