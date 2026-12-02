@@ -29,6 +29,6 @@ describe("App.vue — MenuBar visibility (Feature 2)", () => {
       global: { stubs: { "router-view": true } },
     });
 
-    expect(wrapper.find('[data-test="menu-user-name"]').exists()).toBe(shown);
+    expect(wrapper.find('[data-test="profile-menu"]').exists()).toBe(shown);
   });
 });

@@ -98,6 +98,31 @@ All todo routes require auth. The parent list must belong to the caller, and tod
 | Parent list missing / not owned | 404 | `List with id=<id> not found.` |
 | Todo missing / not owned | 404 | `Todo with id=<id> not found.` |
 
+## Users / profile (Feature 4)
+
+Self-access only: `:id` must equal the caller's `req.user.id`, otherwise `404`.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/todo/users/:id` | Yes | Caller's own profile |
+| `PUT` | `/todo/users/:id` | Yes | Update `fName`, `lName`, `email`, `username`; optional `password` |
+
+**Update body:** `{ "fName", "lName", "email", "username", "password"? }` — omit `password` to keep the current one. `role` is ignored.
+
+**Profile response (`200`):**
+
+```json
+{ "id": 42, "fName": "Jane", "lName": "Doe", "email": "jane@example.com", "username": "jdoe", "role": "worker", "createdAt": "…", "updatedAt": "…" }
+```
+
+| Error | Status | Message |
+|-------|--------|---------|
+| Password < 8 characters | 400 | `Password must be at least 8 characters.` |
+| Missing first / last name, email, username | 400 | `First name is required.` / `Last name is required.` / `Email is required.` / `Username is required.` |
+| Bad email format | 400 | `Enter a valid email address.` |
+| Username / email used by another account | 400 | `Username is already taken.` / `Email is already registered.` |
+| Another user's id | 404 | `User with id=<id> not found.` |
+
 ## Provenance
 
 | Area | Introduced |
@@ -105,3 +130,4 @@ All todo routes require auth. The parent list must belong to the caller, and tod
 | Auth endpoints | Feature 1 |
 | List endpoints | Feature 2 |
 | Todo endpoints | Feature 3 |
+| User profile endpoints | Feature 4 |
