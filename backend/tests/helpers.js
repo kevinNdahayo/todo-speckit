@@ -46,3 +46,12 @@ export const createList = async (user, name) => {
   }
   return res.body;
 };
+
+/** Create a todo in `listId` through the API as `user`. */
+export const createTodo = async (user, listId, title, extra = {}) => {
+  const res = await request(app).post(`/todo/lists/${listId}/todos`).set(bearer(user)).send({ title, ...extra });
+  if (res.status !== 201) {
+    throw new Error(`createTodo failed: ${res.status} ${JSON.stringify(res.body)}`);
+  }
+  return res.body;
+};
