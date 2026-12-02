@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import listServices from "../services/listServices.js";
+import ListItemsDialog from "../components/ListItemsDialog.vue";
 
 const lists = ref([]);
 const loading = ref(false);
@@ -25,6 +26,15 @@ async function loadLists() {
 }
 
 onMounted(loadLists);
+
+// --- List items dialog (Feature 3) ---
+const itemsDialog = ref(false);
+const itemsList = ref(null);
+
+function openItems(list) {
+  itemsList.value = list;
+  itemsDialog.value = true;
+}
 
 // --- Create list dialog ---
 const createDialog = ref(false);
@@ -141,6 +151,15 @@ async function confirmDelete() {
             <v-list-item-title data-test="list-name">{{ list.name }}</v-list-item-title>
             <template #append>
               <v-btn
+                icon="mdi-format-list-checks"
+                size="small"
+                variant="text"
+                :aria-label="`View items for ${list.name}`"
+                title="Items"
+                data-test="list-items"
+                @click="openItems(list)"
+              />
+              <v-btn
                 icon="mdi-pencil"
                 size="small"
                 variant="text"
@@ -162,6 +181,8 @@ async function confirmDelete() {
         </v-list>
       </v-card-text>
     </v-card>
+
+    <ListItemsDialog v-model="itemsDialog" :list="itemsList" />
 
     <!-- Create list -->
     <v-dialog v-model="createDialog" max-width="480">

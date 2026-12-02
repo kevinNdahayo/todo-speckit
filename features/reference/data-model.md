@@ -37,12 +37,25 @@
 | `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` (cascade delete) |
 | `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
 
+### `todos` (Feature 3)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `listId` | INTEGER FK | Required → `lists.id`; **cascade delete** with the list |
+| `title` | STRING(255) | Required; trimmed |
+| `completed` | BOOLEAN | Default `false` |
+| `userId` | INTEGER FK | Required → `users.id`; set from `req.user.id` |
+| `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
+
 ## Associations
 
 | Association | Notes |
 |-------------|-------|
 | `User hasMany Session` / `Session belongsTo User` | FK `userId` |
 | `User hasMany List` / `List belongsTo User` | FK `userId` |
+| `List hasMany Todo` / `Todo belongsTo List` | FK `listId`, `onDelete: CASCADE` |
+| `User hasMany Todo` / `Todo belongsTo User` | FK `userId` |
 
 ## Provenance
 
@@ -50,3 +63,4 @@
 |-------|------------|
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
+| `todos` | Feature 3 |
