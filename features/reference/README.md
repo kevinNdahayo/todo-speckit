@@ -32,3 +32,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Auth, users, sessions | Feature 1 |
 | Lists, dashboard, MenuBar | Feature 2 |
 | Todos, list-items dialog | Feature 3 |
+| Profile API, profile dropdown | Feature 4 |

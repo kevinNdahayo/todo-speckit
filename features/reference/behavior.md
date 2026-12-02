@@ -22,7 +22,7 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Sessions last 24 hours; login reuses a non-expired session for the same user | `getOrCreateSession` |
 | New users get role `worker` | `User.role` default |
 | Every protected request resolves to one user (`req.user.id`) from a valid, non-expired session row | `authenticate` middleware |
-| Logout revokes the token server-side, removes `localStorage.user`, routes to login | `POST /logout`, `MenuBar.vue` |
+| Logout revokes the token server-side, removes `localStorage.user`, routes to login | `POST /logout`, `MenuBar.vue` **Log out** |
 | Invalid login → `401` with the same message for unknown user and wrong password | `auth.controller.js` |
 
 ## Frontend session (Feature 1)
@@ -52,7 +52,7 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Route `home` is a single view `Dashboard.vue` (no sidebar split) with heading **My Lists** | `router.js`, `Dashboard.vue` |
 | **+ New List** opens a create dialog; each row has **Items** (Feature 3), **Edit list** (rename dialog) and **Delete list** (confirm dialog) icons | `Dashboard.vue` |
 | Empty state **"No lists yet. Create your first list."**; loading indicator; API errors in `<v-alert type="error">` | `Dashboard.vue` |
-| `MenuBar` shows the user's name and **Sign out**; hidden on login and register | `MenuBar.vue`, `App.vue` |
+| `MenuBar` is hidden on login and register | `App.vue` |
 
 ## Todos (Feature 3)
 
@@ -76,6 +76,25 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Completed todos are struck through and muted | `ListItemsDialog.vue` |
 | Empty state **"No todos in this list yet."**; loading indicator; errors in `<v-alert type="error">`; **Close** returns to lists | `ListItemsDialog.vue` |
 
+## Profile (Feature 4)
+
+| Rule | Enforcement |
+|------|-------------|
+| A user can read and update only their own profile; other ids → `404` | `getAccessibleUserOrNull` |
+| Fields trimmed; first/last name, email, username required; username lowercased | `user.controller.js` + `EditProfileDialog.vue` rules |
+| Password optional on update; when given ≥ 8 characters and bcrypt-hashed | `user.controller.js` + dialog rules (**"Passwords do not match."**) |
+| Duplicate username/email → `400` | `user.controller.js` |
+| Password hash never returned; role read-only | `User` `defaultScope`, controller ignores `role` |
+| After save, `localStorage.user` is refreshed (token kept) and `user-logged-in` is dispatched | `EditProfileDialog.vue` |
+
+## Menu bar (Feature 4)
+
+| Rule | Enforcement |
+|------|-------------|
+| App bar shows a user icon only — no standalone **Sign out** button | `MenuBar.vue` |
+| User icon opens a dropdown with full name, username, email, **Edit Profile** (`oc-cta`) and **Log out** | `MenuBar.vue` |
+| **Edit Profile** opens a dialog pre-filled from the session and `GET /todo/users/:id`; **Save** / **Cancel**; API errors in `<v-alert type="error">` and the dialog stays open | `EditProfileDialog.vue` |
+
 ## Provenance
 
 | Area | Introduced |
@@ -83,3 +102,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Authentication & sessions | Feature 1 |
 | Lists, dashboard, MenuBar | Feature 2 |
 | Todos and list-items dialog | Feature 3 |
+| Profile, profile dropdown, single Log out | Feature 4 |
