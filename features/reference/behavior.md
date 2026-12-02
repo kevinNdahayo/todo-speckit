@@ -95,6 +95,18 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | User icon opens a dropdown with full name, username, email, **Edit Profile** (`oc-cta`) and **Log out** | `MenuBar.vue` |
 | **Edit Profile** opens a dialog pre-filled from the session and `GET /todo/users/:id`; **Save** / **Cancel**; API errors in `<v-alert type="error">` and the dialog stays open | `EditProfileDialog.vue` |
 
+## Due dates (Feature 5)
+
+| Rule | Enforcement |
+|------|-------------|
+| `dueDate` is optional, calendar-only (`YYYY-MM-DD`, DB `DATEONLY`); `null` = no due date | `utils/dueDate.js`, `todo.model.js` |
+| Invalid date → `400 Due date must be a valid date in YYYY-MM-DD format.` | `parseDueDate` |
+| On update `dueDate: null` clears it; omitting it keeps the stored value | `todo.controller.js` update |
+| Sort order unchanged (incomplete first, then `createdAt`) | API `order` |
+| Add/edit dialogs have an optional date field; empty date sends `null` | `ListItemsDialog.vue` |
+| Rows show "Due &lt;formatted date&gt;" when set | `ListItemsDialog.vue` + `formatDueDate` |
+| Incomplete todos due before today (browser local date) are styled overdue (error color); completed todos never are | `isTodoOverdue` in `config/validation.js` |
+
 ## Provenance
 
 | Area | Introduced |
@@ -103,3 +115,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Lists, dashboard, MenuBar | Feature 2 |
 | Todos and list-items dialog | Feature 3 |
 | Profile, profile dropdown, single Log out | Feature 4 |
+| Todo due dates, overdue styling | Feature 5 |

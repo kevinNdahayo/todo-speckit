@@ -5,6 +5,7 @@ export default (sequelize, Sequelize) => {
     title: { type: Sequelize.STRING(255), allowNull: false },
     completed: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
     userId: { type: Sequelize.INTEGER, allowNull: false },
+    dueDate: { type: Sequelize.DATEONLY, allowNull: true, defaultValue: null },
   });
 
   return Todo;
