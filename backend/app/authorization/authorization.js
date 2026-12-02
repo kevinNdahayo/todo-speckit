@@ -1,8 +1,35 @@
-/**
- * Authorization helpers — implement when Feature auth is specified.
- * See .cursor/rules/auth-patterns.mdc and security.mdc.
- */
+import db from "../models/index.js";
+import logger from "../config/logger.js";
 
-export function authenticate() {
-  throw new Error("authenticate() not implemented — add per feature auth spec");
-}
+const Session = db.session;
+const User = db.user;
+
+const UNAUTHORIZED = { message: "Unauthorized! Please sign in again." };
+
+/**
+ * Feature 1 (FR-004, FR-008) — resolve the Bearer token to exactly one user.
+ * Token must exist in the sessions table and not be expired.
+ */
+export const authenticate = async (req, res, next) => {
+  const header = req.get("authorization") || "";
+  const [scheme, token] = header.split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    return res.status(401).send(UNAUTHORIZED);
+  }
+
+  try {
+    const session = await Session.findOne({ where: { token }, include: [{ model: User }] });
+
+    if (!session || !session.user || new Date(session.expirationDate).getTime() < Date.now()) {
+      return res.status(401).send(UNAUTHORIZED);
+    }
+
+    req.user = { id: session.user.id, role: session.user.role };
+    req.sessionToken = token;
+    return next();
+  } catch (err) {
+    logger.error(`authenticate failed: ${err.message}`);
+    return res.status(500).send({ message: "Error validating session." });
+  }
+};

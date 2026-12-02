@@ -1,13 +1,41 @@
 # Data Model Reference
 
-**Status:** empty starter — no application tables yet.
-
-Update this file when a feature that defines schema merges to `dev`.
+**Living snapshot** of the database schema on `dev` (MySQL via Sequelize; tables created by `sequelize.sync`).
 
 ## Tables
 
-*(none)*
+### `users` (Feature 1)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `fName` | STRING | Required |
+| `lName` | STRING | Required |
+| `email` | STRING | Required, unique |
+| `username` | STRING(100) | Required, unique; stored lowercase |
+| `password` | STRING(255) | Required; bcrypt hash (excluded by `defaultScope`) |
+| `role` | STRING(20) | Default `worker` |
+| `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
+
+### `sessions` (Feature 1)
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `token` | STRING(512) | Required; JWT value (cleared on logout) |
+| `email` | STRING | Required |
+| `expirationDate` | DATE | Required; creation + 24 hours |
+| `userId` | INTEGER FK | Required → `users.id` (cascade delete) |
+| `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
 
 ## Associations
 
-*(none)*
+| Association | Notes |
+|-------------|-------|
+| `User hasMany Session` / `Session belongsTo User` | FK `userId` |
+
+## Provenance
+
+| Table | Introduced |
+|-------|------------|
+| `users`, `sessions` | Feature 1 |
