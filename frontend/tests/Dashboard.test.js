@@ -4,6 +4,9 @@
  *
  * Feature 3 — Todo List Item Management
  * Spec: features/feature-3-todo-list-item-management.md
+ *
+ * Feature 5 — Todo Due Date
+ * Spec: features/feature-5-todo-due-date.md
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { nextTick } from "vue";
@@ -190,7 +193,7 @@ describe("Feature 3 — List items dialog", () => {
       await type('[data-test="add-item-title"]', " Buy milk ");
       await click('[data-test="add-item-confirm"]');
 
-      expect(todoServices.createTodo).toHaveBeenCalledWith(1, { title: "Buy milk" });
+      expect(todoServices.createTodo).toHaveBeenCalledWith(1, { title: "Buy milk", dueDate: null });
       expect(todoTitles()).toEqual(["Buy milk"]);
       expect(q('[data-test="items-empty"]')).toBeNull();
     });
@@ -289,7 +292,7 @@ describe("Feature 3 — List items dialog", () => {
       await type('[data-test="edit-item-title"]', "Buy oat milk");
       await click('[data-test="edit-item-confirm"]');
 
-      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { title: "Buy oat milk" });
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { title: "Buy oat milk", dueDate: null });
       expect(todoTitles()).toEqual(["Buy oat milk"]);
     });
 
@@ -304,6 +307,103 @@ describe("Feature 3 — List items dialog", () => {
 
       expect(todoServices.deleteTodo).toHaveBeenCalledWith(10);
       expect(todoTitles()).toEqual(["Buy eggs"]);
+    });
+  });
+});
+
+const localDate = (offsetDays) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+describe("Feature 5 — Due dates in the list items dialog", () => {
+  describe("US-5.1 — Set a due date when creating a todo", () => {
+    it("User adds a todo with a due date", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, []);
+      todoServices.createTodo.mockResolvedValue({ data: todo(10, "Buy milk", { dueDate: "2026-07-15" }) });
+
+      await click('[data-test="add-item"]');
+      await type('[data-test="add-item-title"]', "Buy milk");
+      await type('[data-test="add-item-due"]', "2026-07-15");
+      await click('[data-test="add-item-confirm"]');
+
+      expect(todoServices.createTodo).toHaveBeenCalledWith(1, { title: "Buy milk", dueDate: "2026-07-15" });
+      const due = q('[data-test="todo-row-10"] [data-test="todo-due"]');
+      expect(due).not.toBeNull();
+      expect(due.textContent).toMatch(/2026/);
+      expect(due.textContent).toMatch(/15/);
+    });
+
+    it("User adds a todo without a due date", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, []);
+      todoServices.createTodo.mockResolvedValue({ data: todo(10, "Buy milk", { dueDate: null }) });
+
+      await click('[data-test="add-item"]');
+      await type('[data-test="add-item-title"]', "Buy milk");
+      await click('[data-test="add-item-confirm"]');
+
+      expect(todoServices.createTodo).toHaveBeenCalledWith(1, { title: "Buy milk", dueDate: null });
+      expect(q('[data-test="todo-row-10"] [data-test="todo-due"]')).toBeNull();
+    });
+  });
+
+  describe("US-5.3 — Edit or clear a due date", () => {
+    it("User sets a due date when editing a todo", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Buy milk", { dueDate: null })]);
+      todoServices.updateTodo.mockResolvedValue({ data: todo(10, "Buy milk", { dueDate: "2026-07-20" }) });
+
+      await click('[data-test="todo-row-10"] [data-test="edit-item"]');
+      expect(q('[data-test="edit-item-due"] input').value).toBe("");
+      await type('[data-test="edit-item-due"]', "2026-07-20");
+      await click('[data-test="edit-item-confirm"]');
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { title: "Buy milk", dueDate: "2026-07-20" });
+      expect(q('[data-test="todo-row-10"] [data-test="todo-due"]').textContent).toMatch(/20/);
+    });
+
+    it("User clears a due date when editing a todo", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Buy milk", { dueDate: "2026-07-20" })]);
+      expect(q('[data-test="todo-row-10"] [data-test="todo-due"]')).not.toBeNull();
+      todoServices.updateTodo.mockResolvedValue({ data: todo(10, "Buy milk", { dueDate: null }) });
+
+      await click('[data-test="todo-row-10"] [data-test="edit-item"]');
+      expect(q('[data-test="edit-item-due"] input').value).toBe("2026-07-20");
+      await type('[data-test="edit-item-due"]', "");
+      await click('[data-test="edit-item-confirm"]');
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { title: "Buy milk", dueDate: null });
+      expect(q('[data-test="todo-row-10"] [data-test="todo-due"]')).toBeNull();
+    });
+  });
+
+  describe("US-5.4 — Spot overdue todos", () => {
+    it("Incomplete todo past due date is styled as overdue", async () => {
+      await mountDashboard([{ id: 1, name: "Work", userId: 1 }]);
+      await openItemsFor(1, [
+        todo(10, "Late", { dueDate: localDate(-1) }),
+        todo(11, "Today", { dueDate: localDate(0) }),
+      ]);
+
+      const late = q('[data-test="todo-row-10"] [data-test="todo-due"]');
+      expect(late.classList).toContain("todo-overdue");
+      expect(late.classList).toContain("text-error");
+      expect(q('[data-test="todo-row-11"] [data-test="todo-due"]').classList).not.toContain("todo-overdue");
+    });
+
+    it("Completed todo past due date is not styled as overdue", async () => {
+      await mountDashboard([{ id: 1, name: "Work", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Done late", { dueDate: localDate(-1), completed: true })]);
+
+      const due = q('[data-test="todo-row-10"] [data-test="todo-due"]');
+      expect(due).not.toBeNull();
+      expect(due.classList).not.toContain("todo-overdue");
+      expect(due.classList).not.toContain("text-error");
     });
   });
 });
