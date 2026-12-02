@@ -30,3 +30,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Area | Introduced |
 |------|------------|
 | Auth, users, sessions | Feature 1 |
+| Lists, dashboard, MenuBar | Feature 2 |

@@ -1,6 +1,7 @@
 /**
  * Feature 1 — User Authentication & Session Management
  * Spec: features/feature-1-user-auth.md
+ * Also covers Feature 2 (features/feature-2-todo-list-management.md) dashboard guard.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { createRouter, createMemoryHistory } from "vue-router";
@@ -55,6 +56,18 @@ describe("Feature 1 — Router guard", () => {
 
       await router.push("/register");
       expect(router.currentRoute.value.name).toBe("register");
+    });
+  });
+});
+
+describe("Feature 2 — Router guard", () => {
+  describe("US-2.5 — Private lists only", () => {
+    it("Unauthenticated user accesses the dashboard", async () => {
+      const router = makeRouter();
+
+      await router.push({ name: "home" });
+
+      expect(router.currentRoute.value.name).toBe("login");
     });
   });
 });

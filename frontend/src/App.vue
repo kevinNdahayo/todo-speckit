@@ -1,8 +1,16 @@
 <script setup>
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import MenuBar from "./components/MenuBar.vue";
+
+const route = useRoute();
+const AUTH_ROUTES = ["login", "register"];
+const showMenuBar = computed(() => !!route.name && !AUTH_ROUTES.includes(route.name));
 </script>
 
 <template>
   <v-app>
+    <MenuBar v-if="showMenuBar" />
     <v-main>
       <router-view />
     </v-main>

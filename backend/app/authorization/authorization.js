@@ -33,3 +33,15 @@ export const authenticate = async (req, res, next) => {
     return res.status(500).send({ message: "Error validating session." });
   }
 };
+
+/** Parse a route id; returns null when it is not a positive integer. */
+export const parseId = (value) => {
+  const id = Number.parseInt(value, 10);
+  return Number.isInteger(id) && id > 0 && String(id) === String(value).trim() ? id : null;
+};
+
+/** Feature 2 — the list when it exists AND belongs to the caller, otherwise null. */
+export const getAccessibleListOrNull = async (req, listId) => {
+  const row = await db.list.findOne({ where: { id: listId, userId: req.user.id } });
+  return row ?? null;
+};
