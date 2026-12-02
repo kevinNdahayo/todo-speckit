@@ -4,7 +4,7 @@
 
 ## Tables
 
-### `users` (Feature 1)
+### `users` (Feature 1; profile fields editable via `PUT /todo/users/:id` since Feature 4)
 
 | Field | Type | Rules |
 |-------|------|-------|
@@ -14,7 +14,7 @@
 | `email` | STRING | Required, unique |
 | `username` | STRING(100) | Required, unique; stored lowercase |
 | `password` | STRING(255) | Required; bcrypt hash (excluded by `defaultScope`) |
-| `role` | STRING(20) | Default `worker` |
+| `role` | STRING(20) | Default `worker`; read-only via API |
 | `createdAt` / `updatedAt` | DATE | Sequelize timestamps |
 
 ### `sessions` (Feature 1)
