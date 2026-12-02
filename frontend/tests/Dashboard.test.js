@@ -1,16 +1,24 @@
 /**
  * Feature 2 — Todo List Management
  * Spec: features/feature-2-todo-list-management.md
+ *
+ * Feature 3 — Todo List Item Management
+ * Spec: features/feature-3-todo-list-item-management.md
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { nextTick } from "vue";
 import Dashboard from "../src/views/Dashboard.vue";
 import listServices from "../src/services/listServices.js";
+import todoServices from "../src/services/todoServices.js";
 import { mountWithPlugins } from "./testUtils.js";
 import { q, qa, settle, click, type, clearBody } from "./dashboardUtils.js";
 
 vi.mock("../src/services/listServices.js", () => ({
   default: { getLists: vi.fn(), createList: vi.fn(), updateList: vi.fn(), deleteList: vi.fn() },
+}));
+
+vi.mock("../src/services/todoServices.js", () => ({
+  default: { getTodos: vi.fn(), createTodo: vi.fn(), updateTodo: vi.fn(), deleteTodo: vi.fn() },
 }));
 
 let wrapper;
@@ -149,6 +157,153 @@ describe("Feature 2 — Dashboard lists view", () => {
 
       expect(listServices.deleteList).toHaveBeenCalledWith(3);
       expect(rowNames()).toEqual(["Work"]);
+    });
+  });
+});
+
+const todo = (id, title, extra = {}) => ({
+  id,
+  title,
+  completed: false,
+  listId: 1,
+  userId: 1,
+  createdAt: `2026-07-02T12:0${id}:00.000Z`,
+  ...extra,
+});
+
+const todoTitles = () => qa('[data-test="todo-title"]').map((el) => el.textContent.trim());
+
+async function openItemsFor(listId, todos) {
+  todoServices.getTodos.mockResolvedValueOnce({ data: todos });
+  await click(`[data-test="list-row-${listId}"] [data-test="list-items"]`);
+}
+
+describe("Feature 3 — List items dialog", () => {
+  describe("US-3.1 — Add tasks to a list", () => {
+    it("User adds a todo to a list via dialog", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, []);
+      expect(q('[data-test="items-title"]').textContent).toContain("Groceries — Items");
+      todoServices.createTodo.mockResolvedValue({ data: todo(10, "Buy milk") });
+
+      await click('[data-test="add-item"]');
+      await type('[data-test="add-item-title"]', " Buy milk ");
+      await click('[data-test="add-item-confirm"]');
+
+      expect(todoServices.createTodo).toHaveBeenCalledWith(1, { title: "Buy milk" });
+      expect(todoTitles()).toEqual(["Buy milk"]);
+      expect(q('[data-test="items-empty"]')).toBeNull();
+    });
+
+    it("User adds a todo with an empty title", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, []);
+
+      await click('[data-test="add-item"]');
+      await type('[data-test="add-item-title"]', "   ");
+      await click('[data-test="add-item-confirm"]');
+
+      expect(document.body.textContent).toContain("Todo title is required.");
+      expect(todoServices.createTodo).not.toHaveBeenCalled();
+    });
+
+    it("Add item is only available inside the items dialog", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+
+      expect(q('[data-test="add-item"]')).toBeNull();
+      expect(q('[data-test="add-item-title"]')).toBeNull();
+      expect(document.body.textContent).not.toContain("+ Add Item");
+      expect(todoServices.getTodos).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("US-3.2 — View tasks in a list", () => {
+    it("List items dialog shows empty state", async () => {
+      await mountDashboard([{ id: 2, name: "Personal", userId: 1 }]);
+      await openItemsFor(2, []);
+
+      expect(todoServices.getTodos).toHaveBeenCalledWith(2);
+      expect(q('[data-test="items-empty"]').textContent).toContain("No todos in this list yet.");
+    });
+
+    it("User opens items for different lists", async () => {
+      await mountDashboard([
+        { id: 1, name: "Personal", userId: 1 },
+        { id: 2, name: "Work", userId: 1 },
+      ]);
+
+      await openItemsFor(1, [todo(3, "Call mom")]);
+      expect(todoServices.getTodos).toHaveBeenLastCalledWith(1);
+      expect(todoTitles()).toEqual(["Call mom"]);
+
+      await click('[data-test="items-close"]');
+      expect(wrapper.vm.itemsDialog).toBe(false);
+
+      await openItemsFor(2, [todo(1, "Email client"), todo(2, "Write report")]);
+      expect(todoServices.getTodos).toHaveBeenLastCalledWith(2);
+      expect(todoTitles()).toEqual(["Email client", "Write report"]);
+    });
+
+    it("shows an error alert when todos fail to load", async () => {
+      await mountDashboard([{ id: 1, name: "Work", userId: 1 }]);
+      todoServices.getTodos.mockRejectedValueOnce({ response: { status: 404, data: { message: "List with id=1 not found." } } });
+      await click('[data-test="list-row-1"] [data-test="list-items"]');
+
+      expect(q('[data-test="items-error"]').textContent).toContain("List with id=1 not found.");
+    });
+  });
+
+  describe("US-3.3 — Complete tasks", () => {
+    it("User marks a todo as complete", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Buy milk")]);
+      todoServices.updateTodo.mockResolvedValue({ data: todo(10, "Buy milk", { completed: true }) });
+
+      await click('[data-test="todo-row-10"] [data-test="todo-completed"] input');
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { completed: true });
+      expect(q('[data-test="todo-row-10"] [data-test="todo-title"]').classList).toContain("text-decoration-line-through");
+    });
+
+    it("User marks a completed todo as incomplete", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Buy milk", { completed: true })]);
+      expect(q('[data-test="todo-row-10"] [data-test="todo-title"]').classList).toContain("text-decoration-line-through");
+      todoServices.updateTodo.mockResolvedValue({ data: todo(10, "Buy milk", { completed: false }) });
+
+      await click('[data-test="todo-row-10"] [data-test="todo-completed"] input');
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { completed: false });
+      expect(q('[data-test="todo-row-10"] [data-test="todo-title"]').classList).not.toContain("text-decoration-line-through");
+    });
+  });
+
+  describe("US-3.4 — Edit and remove tasks", () => {
+    it("User edits a todo title", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Buy milk")]);
+      todoServices.updateTodo.mockResolvedValue({ data: todo(10, "Buy oat milk") });
+
+      await click('[data-test="todo-row-10"] [data-test="edit-item"]');
+      expect(q('[data-test="edit-item-title"] input').value).toBe("Buy milk");
+      await type('[data-test="edit-item-title"]', "Buy oat milk");
+      await click('[data-test="edit-item-confirm"]');
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { title: "Buy oat milk" });
+      expect(todoTitles()).toEqual(["Buy oat milk"]);
+    });
+
+    it("User deletes a todo", async () => {
+      await mountDashboard([{ id: 1, name: "Groceries", userId: 1 }]);
+      await openItemsFor(1, [todo(10, "Buy milk"), todo(11, "Buy eggs")]);
+      todoServices.deleteTodo.mockResolvedValue({ data: { message: "Todo deleted." } });
+
+      await click('[data-test="todo-row-10"] [data-test="delete-item"]');
+      expect(q('[data-test="delete-item-dialog"]').textContent).toContain("Buy milk");
+      await click('[data-test="delete-item-confirm"]');
+
+      expect(todoServices.deleteTodo).toHaveBeenCalledWith(10);
+      expect(todoTitles()).toEqual(["Buy eggs"]);
     });
   });
 });

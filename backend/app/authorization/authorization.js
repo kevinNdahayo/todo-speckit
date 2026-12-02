@@ -45,3 +45,9 @@ export const getAccessibleListOrNull = async (req, listId) => {
   const row = await db.list.findOne({ where: { id: listId, userId: req.user.id } });
   return row ?? null;
 };
+
+/** Feature 3 — the todo when it exists AND belongs to the caller, otherwise null. */
+export const getAccessibleTodoOrNull = async (req, todoId) => {
+  const row = await db.todo.findOne({ where: { id: todoId, userId: req.user.id } });
+  return row ?? null;
+};

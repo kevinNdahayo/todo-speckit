@@ -50,9 +50,31 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Rule | Enforcement |
 |------|-------------|
 | Route `home` is a single view `Dashboard.vue` (no sidebar split) with heading **My Lists** | `router.js`, `Dashboard.vue` |
-| **+ New List** opens a create dialog; each row has **Edit list** (rename dialog) and **Delete list** (confirm dialog) icons | `Dashboard.vue` |
+| **+ New List** opens a create dialog; each row has **Items** (Feature 3), **Edit list** (rename dialog) and **Delete list** (confirm dialog) icons | `Dashboard.vue` |
 | Empty state **"No lists yet. Create your first list."**; loading indicator; API errors in `<v-alert type="error">` | `Dashboard.vue` |
 | `MenuBar` shows the user's name and **Sign out**; hidden on login and register | `MenuBar.vue`, `App.vue` |
+
+## Todos (Feature 3)
+
+| Rule | Enforcement |
+|------|-------------|
+| A todo belongs to one list and one user; both come from server context on create | `todo.controller.js` create |
+| Parent list must be owned by the caller (else `404 List with id=… not found.`) | `getAccessibleListOrNull` |
+| Todo reads/updates/deletes scoped by `userId = req.user.id` (else `404 Todo with id=… not found.`) | `getAccessibleTodoOrNull` |
+| Titles trimmed; empty rejected; max 255 characters | API + `ListItemsDialog.vue` rule (**"Todo title is required."**) |
+| New todos start `completed: false` | API create |
+| Sort: incomplete first, then `createdAt` ascending | API `order` + client re-sort |
+| Deleting a list deletes its todos | `List hasMany Todo` `onDelete: CASCADE` |
+
+## List items UI (Feature 3)
+
+| Rule | Enforcement |
+|------|-------------|
+| Todos are only managed inside the list-items dialog opened from a row's **Items** icon (title "&lt;list&gt; — Items"); no add-todo control on the lists view | `Dashboard.vue`, `ListItemsDialog.vue` |
+| Each open fetches only that list's todos | `ListItemsDialog.vue` watcher |
+| **+ Add Item** → add dialog; rows have checkbox, title, **Edit item** dialog, **Delete item** confirm | `ListItemsDialog.vue` |
+| Completed todos are struck through and muted | `ListItemsDialog.vue` |
+| Empty state **"No todos in this list yet."**; loading indicator; errors in `<v-alert type="error">`; **Close** returns to lists | `ListItemsDialog.vue` |
 
 ## Provenance
 
@@ -60,3 +82,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|------------|
 | Authentication & sessions | Feature 1 |
 | Lists, dashboard, MenuBar | Feature 2 |
+| Todos and list-items dialog | Feature 3 |
